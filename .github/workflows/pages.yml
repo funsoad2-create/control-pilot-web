@@ -5,12 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
+concurrency:
+  group: control-pages
+  cancel-in-progress: false
 jobs:
-  deploy:
+  package:
     runs-on: ubuntu-latest
-    environment: github-pages
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
@@ -18,4 +21,22 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: .
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    environment: github-pages
+    timeout-minutes: 8
+    steps:
+      - name: Confirm Pages artifact is visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 12); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' | grep -qE '^[0-9]+$'; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Pages artifact did not become visible in time" >&2
+          exit 1
       - uses: actions/deploy-pages@v4
