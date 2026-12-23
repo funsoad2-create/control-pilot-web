@@ -164,6 +164,6 @@ export async function submitTask(api,plan){
  const {devices}=await api('/reader-devices')
  const online=devices.filter(d=>!d.revoked_at&&d.reader_version===41&&Date.now()-Date.parse(d.last_seen)<120000)
  if(online.length!==1)return {role:'control',content:online.length?'Активны несколько компьютеров. Оставьте один Connect в режиме ожидания.':'Запустите Connect 0.4 и выберите окно 1С в RDP.'}
- const {job}=await api('/jobs/create',{id:online[0].id,command:'read-open-report',engine:'oculix-4',...(plan.task?{task:plan.task}:{})})
- return {role:'control',content:'Задание принято в очередь '+online[0].label+'. Дождитесь результата. Нажатие и ввод требуют подтверждения на Windows.',windowsReaderJobId:job.id,windowsReaderPending:true}
+ const {job}=await api('/jobs/create',{id:online[0].id,command:'read-open-report',engine:'oculix-4',...(plan.task?{task:['click','type'].includes(plan.task[0].action)?[{action:'screen'},...plan.task]:plan.task}:{})})
+ return {role:'control',content:'Задание принято в очередь '+online[0].label+'. Дождитесь результата. В Connect 0.4.12 ассистент выполняет шаги автоматически.',windowsReaderJobId:job.id,windowsReaderPending:true}
 }
