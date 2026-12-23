@@ -28,6 +28,11 @@ export async function executeGoal(q,api,ai,signal,progress,delay=1500){
    if(['queued','running'].includes(r.status)){await new Promise(resolve=>setTimeout(resolve,delay));continue}
    active=null
    const a=r.result?.assistant
+   if(r.status==='failed'){
+    const reasons={'table-copy-failed':'Не получена проверенная таблица из RDP.','document-kind-not-confirmed':'Не подтверждён экран 1С.','rdp-frame-stale':'Прокрутка не изменила таблицу.','rdp-target-not-confirmed':'Не удалось однозначно найти элемент в RDP.','rdp-target-not-foreground':'Окно RDP потеряло фокус.','rdp-capture-busy':'Окно RDP перекрыто.','rdp-geometry-changed':'Изменился размер RDP.','rdp-window-changed':'Экран изменился перед действием.','empty-ocr':'OculiX не распознал текст.','unsupported-scope':'Проверьте режим ассистента и отсутствие полей доступа.','rdp-capture-unavailable':'OculiX не вернул результат чтения.'}
+    const code=r.result?.diagnostic
+    if(Object.hasOwn(reasons,code))stop(reasons[code])
+   }
    if(r.status!=='completed'||a?.done!==1||typeof a.screen!=='string'||!a.screen.trim())stop('Connect не подтвердил шаг. Проверьте окно 1С и режим ассистента.')
    if(secret.test(a.screen)||a.screen.length>11500)stop('Экран слишком большой или содержит данные доступа. Передача в GPT остановлена.')
    return a.screen
